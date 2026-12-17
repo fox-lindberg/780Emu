@@ -14,6 +14,10 @@ use std::sync::{Mutex, OnceLock};
 
 const SYNC_PATTERN: [u8; 12] = [0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x00];
 
+/// Redumper `.scram`, `.subcode`, and `.state` files begin at LBA -45150 (10m02s lead-in buffer).
+const REDUMPER_SCRAM_LBA_OFFSET: i32 = 45_150;
+const SAMPLES_PER_SECTOR: usize = 588;
+
 /// Precomputed 2340-byte ECMA-130 / Redbook data sector scrambler table (bytes 12..2352).
 fn scrambler_table() -> &'static [u8; 2340] {
     static TABLE: OnceLock<[u8; 2340]> = OnceLock::new();
@@ -40,6 +44,7 @@ pub struct RedumperRawImage {
     toc: DiscToc,
     data_file: Mutex<File>,
     is_scrambled: bool,
+    lba_base_offset: i32,
     sub_file: Option<Mutex<File>>,
     state_map: Option<Vec<u8>>,
 }
@@ -60,7 +65,13 @@ impl RedumperRawImage {
         };
 
         let data_file = File::open(&data_path)?;
-        let total_sectors = (data_file.metadata()?.len() / RAW_SECTOR_BYTES as u64) as i32;
+        let file_sectors = (data_file.metadata()?.len() / RAW_SECTOR_BYTES as u64) as i32;
+        let lba_base_offset = if is_scrambled && file_sectors > REDUMPER_SCRAM_LBA_OFFSET {
+            REDUMPER_SCRAM_LBA_OFFSET
+        } else {
+            0
+        };
+        let usable_sectors = (file_sectors - lba_base_offset).max(0);
 
         let subcode_path = path.with_extension("subcode");
         let sub_path = path.with_extension("sub");
@@ -83,10 +94,10 @@ impl RedumperRawImage {
         let toc_path = path.with_extension("toc");
         let mut tracks = if fulltoc_path.exists() {
             let bytes = std::fs::read(&fulltoc_path)?;
-            parse_mmc_full_toc(&bytes, total_sectors)
+            parse_mmc_full_toc(&bytes, usable_sectors)
         } else if toc_path.exists() {
             let bytes = std::fs::read(&toc_path)?;
-            parse_mmc_toc(&bytes, total_sectors)
+            parse_mmc_toc(&bytes, usable_sectors)
         } else {
             Vec::new()
         };
@@ -98,13 +109,19 @@ impl RedumperRawImage {
                 flags: TrackFlags::default(),
                 start_lba: 0,
                 pregap_lba: None,
-                end_lba: total_sectors,
+                end_lba: usable_sectors,
                 indices: vec![IndexPoint { index: 1, lba: 0 }],
                 isrc: None,
                 title: None,
                 performer: None,
             });
         }
+
+        let total_sectors = tracks
+            .last()
+            .map(|t| t.end_lba)
+            .filter(|&e| e > 0)
+            .unwrap_or(usable_sectors);
 
         let toc = DiscToc {
             format_name: format!(
@@ -131,6 +148,7 @@ impl RedumperRawImage {
             toc,
             data_file: Mutex::new(data_file),
             is_scrambled,
+            lba_base_offset,
             sub_file,
             state_map,
         })
@@ -146,8 +164,9 @@ impl DiscImage for RedumperRawImage {
         if lba < 0 || lba >= self.toc.total_sectors {
             return Err(DriveError::OutOfRange(lba));
         }
+        let file_lba = (lba + self.lba_base_offset) as u64;
         let mut f = self.data_file.lock().unwrap();
-        f.seek(SeekFrom::Start((lba as u64) * RAW_SECTOR_BYTES as u64))?;
+        f.seek(SeekFrom::Start(file_lba * RAW_SECTOR_BYTES as u64))?;
         f.read_exact(out)?;
 
         // Descramble ECMA-130 data sectors when reading from `.scram` (audio tracks are unscrambled).
@@ -178,10 +197,13 @@ impl DiscImage for RedumperRawImage {
     ) -> Result<SectorHealth, DriveError> {
         self.read_sector(lba, out)?;
         if let Some(states) = &self.state_map {
-            if let Ok(idx) = usize::try_from(lba) {
-                if let Some(&st) = states.get(idx) {
-                    // Redumper `.state`: 0 = not dumped, 1 = error/skip, 2+ = valid/refined.
-                    if st == 1 {
+            if let Ok(file_lba) = usize::try_from(lba + self.lba_base_offset) {
+                let start = file_lba * SAMPLES_PER_SECTOR;
+                let end = start + SAMPLES_PER_SECTOR;
+                if let Some(slice) = states.get(start..end) {
+                    // Redumper `.state` stores 588 sample-level bytes per sector (1 = ERROR_C2).
+                    let c2_errors = slice.iter().filter(|&&st| st == 1).count();
+                    if c2_errors > SAMPLES_PER_SECTOR / 2 {
                         return Ok(SectorHealth::Unreadable);
                     }
                 }
@@ -197,8 +219,9 @@ impl DiscImage for RedumperRawImage {
         if lba < 0 || lba >= self.toc.total_sectors {
             return Ok(false);
         }
+        let file_lba = (lba + self.lba_base_offset) as u64;
         let mut f = sub_mutex.lock().unwrap();
-        f.seek(SeekFrom::Start((lba as u64) * SUBCHANNEL_BYTES as u64))?;
+        f.seek(SeekFrom::Start(file_lba * SUBCHANNEL_BYTES as u64))?;
         match f.read_exact(out) {
             Ok(()) => Ok(true),
             Err(_) => Ok(false),
