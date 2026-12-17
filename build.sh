@@ -47,7 +47,7 @@ install_libaaruformat() {
     fi
     echo "[2.5/3] Building and installing libaaruformat..."
     TMP_DIR="$(mktemp -d)"
-    if git clone --depth 1 https://github.com/aaru-dps/libaaruformat.git "$TMP_DIR/libaaruformat"; then
+    if git clone --depth 1 --recursive --shallow-submodules https://github.com/aaru-dps/libaaruformat.git "$TMP_DIR/libaaruformat"; then
         cmake -S "$TMP_DIR/libaaruformat" -B "$TMP_DIR/build" -DCMAKE_BUILD_TYPE=Release
         cmake --build "$TMP_DIR/build" -j"$(sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 4)"
         sudo cmake --install "$TMP_DIR/build" || true
