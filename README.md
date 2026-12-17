@@ -80,6 +80,7 @@ crates/
 The included `build.sh` script automatically detects your OS/distro, installs Rust and required system dependencies (`Xcode CLT` / `libcdio` on macOS; `build-essential`, `pkg-config`, `libasound2-dev`, `libgtk-3-dev`, `libxkbcommon-dev`, `libcdio-dev` on Debian/Ubuntu, or equivalents on Fedora/Arch), and builds the release binary:
 
 ```sh
+git clone https://github.com/fox-lindberg/780Emu/
 chmod +x build.sh
 ./build.sh
 ```
@@ -93,6 +94,7 @@ cargo run --release -p cd780emu-gui
 On Windows, ensure [Rust (rustup)](https://rustup.rs/) and the **Visual Studio C++ Build Tools** are installed, then double-click or run:
 
 ```bat
+git clone https://github.com/fox-lindberg/780Emu/
 build.bat
 ```
 
