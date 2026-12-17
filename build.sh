@@ -27,9 +27,32 @@ install_macos_deps() {
             echo "Installing optional GNU libcdio via Homebrew (for physical CD playback)..."
             brew install libcdio || true
         fi
+        if ! command -v cmake >/dev/null 2>&1; then
+            echo "Installing cmake via Homebrew (for building libaaruformat)..."
+            brew install cmake || true
+        fi
     else
         echo "Note: Homebrew not found; skipping optional libcdio (all image formats still work in pure Rust)."
     fi
+}
+
+install_libaaruformat() {
+    if [ -f "/usr/local/lib/libaaruformat.dylib" ] || [ -f "/opt/homebrew/lib/libaaruformat.dylib" ] || [ -f "/usr/local/lib/libaaruformat.so" ]; then
+        echo "[2.5/3] libaaruformat already installed."
+        return
+    fi
+    if ! command -v cmake >/dev/null 2>&1 || ! command -v git >/dev/null 2>&1; then
+        echo "Note: cmake or git not found; skipping libaaruformat build."
+        return
+    fi
+    echo "[2.5/3] Building and installing libaaruformat..."
+    TMP_DIR="$(mktemp -d)"
+    if git clone --depth 1 https://github.com/aaru-dps/libaaruformat.git "$TMP_DIR/libaaruformat"; then
+        cmake -S "$TMP_DIR/libaaruformat" -B "$TMP_DIR/build" -DCMAKE_BUILD_TYPE=Release
+        cmake --build "$TMP_DIR/build" -j"$(sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 4)"
+        sudo cmake --install "$TMP_DIR/build" || true
+    fi
+    rm -rf "$TMP_DIR"
 }
 
 install_linux_deps() {
@@ -73,6 +96,8 @@ case "$OS_NAME" in
         exit 1
         ;;
 esac
+
+install_libaaruformat
 
 echo "[3/3] Building 780Emu (cd780emu-gui) in release mode..."
 cargo build --release -p cd780emu-gui

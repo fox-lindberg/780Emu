@@ -52,7 +52,7 @@ pub fn open_disc_image(path: &Path) -> Result<Arc<dyn DiscImage>, DriveError> {
         "cdi" => Ok(Arc::new(cdi::CdiImage::open(path)?)),
         "cif" => Ok(Arc::new(cif_c2d::CifC2dImage::open_cif(path)?)),
         "c2d" => Ok(Arc::new(cif_c2d::CifC2dImage::open_c2d(path)?)),
-        "aaruf" | "aif" => Ok(Arc::new(aaruf::AaruImage::open(path)?)),
+        "aaruf" | "aif" => aaruf::open_aaru_image(path),
         "iso" => Ok(Arc::new(iso_reader::IsoImage::open(path)?)),
         "reborange" => Ok(Arc::new(orange_book::OrangeBookImage::open(path)?)),
         other => Err(DriveError::Parse(format!(
