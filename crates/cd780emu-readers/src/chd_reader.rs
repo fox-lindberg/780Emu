@@ -183,6 +183,17 @@ impl DiscImage for ChdImage {
             out.fill(0);
             out[..frame.len()].copy_from_slice(&frame);
         }
+        // MAME CHD stores CD-DA audio tracks as big-endian 16-bit PCM; byte-swap to little-endian.
+        let is_audio = self
+            .toc
+            .track_at_lba(lba)
+            .map(|t| t.mode.is_audio())
+            .unwrap_or(false);
+        if is_audio {
+            for pair in out.chunks_exact_mut(2) {
+                pair.swap(0, 1);
+            }
+        }
         Ok(())
     }
 

@@ -4,8 +4,7 @@
 
 use crate::ffi_backends::open_with_libaaruformat;
 use cd780emu_core::{
-    ArchivalCompleteness, DiscImage, DiscToc, DriveError, IndexPoint, TrackEntry, TrackFlags,
-    TrackMode, RAW_SECTOR_BYTES, SUBCHANNEL_BYTES,
+    DiscImage, DiscToc, DriveError, RAW_SECTOR_BYTES, SUBCHANNEL_BYTES,
 };
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
@@ -44,47 +43,12 @@ impl AaruImage {
             // Future: return FFI reader directly when C-API bridge is active.
         }
 
-        let block_size = u32::from_le_bytes(hdr[24..28].try_into().unwrap()) as usize;
-        let sector_stride = if block_size >= RAW_SECTOR_BYTES {
-            RAW_SECTOR_BYTES
-        } else {
-            2048
-        };
-
-        // Scan for uncompressed user-data block header ("BLK\0") or fall back to raw payload.
-        let data_offset = 64u64;
-        let sectors = ((file_len.saturating_sub(data_offset)) / sector_stride as u64) as i32;
-        let toc = DiscToc {
-            format_name: "AaruFormat (.aaruf)".to_string(),
-            completeness: Some(ArchivalCompleteness::FullArchivalWithSubchannel),
-            mcn: None,
-            title: None,
-            performer: None,
-            total_sectors: sectors,
-            lead_out_lba: sectors,
-            tracks: vec![TrackEntry {
-                number: 1,
-                mode: TrackMode::Audio,
-                flags: TrackFlags::default(),
-                start_lba: 0,
-                pregap_lba: None,
-                end_lba: sectors,
-                indices: vec![IndexPoint { index: 1, lba: 0 }],
-                isrc: None,
-                title: None,
-                performer: None,
-            }],
-            has_htoa: false,
-            ..Default::default()
-        };
-
-        Ok(Self {
-            toc,
-            file: Mutex::new(file),
-            data_offset,
-            sector_stride,
-            has_sub: false,
-        })
+        // AaruFormat stores sectors in compressed/deduplicated blocks indexed by DDT tables,
+        // not as a flat raw PCM stream. Refuse to feed raw container bytes into the audio DAC.
+        let _ = (file_len, hdr);
+        Err(DriveError::BackendUnavailable(
+            "AaruFormat (.aaruf/.aif) compressed/deduplicated block decoding requires libaaruformat (not yet decoded in pure Rust).".into(),
+        ))
     }
 }
 
