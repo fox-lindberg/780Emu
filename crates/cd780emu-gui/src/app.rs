@@ -1294,7 +1294,7 @@ impl eframe::App for Cd780EmuApp {
                 .open(&mut self.show_about)
                 .collapsible(false)
                 .show(ctx, |ui| {
-                    ui.label("780Emu — Redbook CD-DA Drive Emulator & Simulator");
+                    ui.label("780Emu — Optical CD Drive Emulator & Simulator (Red / Yellow / Orange Book)");
                     ui.label("Supports full archival & partial metadata CD dumps, hotswap TOC preservation,");
                     ui.label("50/15 µs de-emphasis, HTOA/pregaps, data-track PCM, CD+G, and emulator IPC.");
                 });

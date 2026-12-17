@@ -12,7 +12,7 @@ fn main() -> eframe::Result<()> {
         viewport: eframe::egui::ViewportBuilder::default()
             .with_inner_size([1024.0, 640.0])
             .with_min_inner_size([760.0, 480.0])
-            .with_title("780Emu — Redbook CD-DA Simulator"),
+            .with_title("780Emu — Optical CD Drive Emulator & Simulator"),
         ..Default::default()
     };
 
