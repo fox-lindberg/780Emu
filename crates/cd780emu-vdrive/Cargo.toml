@@ -1,0 +1,10 @@
+[package]
+name = "cd780emu-vdrive"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+cd780emu-core = { path = "../cd780emu-core" }
+thiserror.workspace = true
+log.workspace = true

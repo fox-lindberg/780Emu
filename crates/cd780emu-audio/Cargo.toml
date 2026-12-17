@@ -1,0 +1,12 @@
+[package]
+name = "cd780emu-audio"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+cd780emu-core = { path = "../cd780emu-core" }
+cpal = "0.15"
+parking_lot.workspace = true
+log.workspace = true
+thiserror.workspace = true

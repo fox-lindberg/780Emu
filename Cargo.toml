@@ -1,0 +1,26 @@
+# 780Emu (cd780emu) — Red/Yellow/Orange Book Optical CD Emulator & Simulator
+# Workspace layout separates core drive/format logic, audio/IPC runtime, and the Redumper-GUI-style frontend.
+
+[workspace]
+resolver = "2"
+members = [
+    "crates/cd780emu-core",
+    "crates/cd780emu-readers",
+    "crates/cd780emu-audio",
+    "crates/cd780emu-ipc",
+    "crates/cd780emu-vdrive",
+    "crates/cd780emu-gui",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[workspace.dependencies]
+thiserror = "2.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+log = "0.4"
+env_logger = "0.11"
+parking_lot = "0.12"

@@ -1,0 +1,44 @@
+# Rust build artifacts
+/target/
+**/*.rs.bk
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# CD / DVD disc images & dumps (never commit copyrighted or huge binary dumps)
+*.bin
+*.cue
+*.sub
+*.img
+*.ccd
+*.toc
+*.chd
+*.mds
+*.mdf
+*.mdx
+*.b5t
+*.b5i
+*.b6t
+*.b6i
+*.nrg
+*.cdi
+*.cif
+*.c2d
+*.aaruf
+*.aif
+*.iso
+*.reborange
+*.fulltoc
+*.scram
+*.subcode
+*.state
+*.wav
+
+# Local test dump folders
+[MDF]*/
+WRESTLE LIFE/
