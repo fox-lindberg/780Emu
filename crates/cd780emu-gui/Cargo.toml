@@ -1,0 +1,18 @@
+[package]
+name = "cd780emu-gui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+cd780emu-core = { path = "../cd780emu-core" }
+cd780emu-readers = { path = "../cd780emu-readers" }
+cd780emu-audio = { path = "../cd780emu-audio" }
+cd780emu-ipc = { path = "../cd780emu-ipc" }
+cd780emu-vdrive = { path = "../cd780emu-vdrive" }
+eframe = "0.29"
+egui = "0.29"
+rfd = "0.15"
+parking_lot.workspace = true
+log.workspace = true
+env_logger.workspace = true
